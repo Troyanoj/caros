@@ -1,60 +1,83 @@
 <script lang="ts">
-	import { page } from "$app/stores";
-	import { onMount } from "svelte";
-	import { get } from "svelte/store";
-	import BackendDiagnostic from "$lib/components/BackendDiagnostic.svelte";
-	import ServerAliveIndicator from "$lib/components/ServerAliveIndicator.svelte";
+  import Icon from "$lib/components/Icon.svelte";
+  import { page } from "$app/stores";
 
-	function forceReload(): void {
-		console.log("[ERROR PAGE] Forzando recarga completa...");
-		window.location.href = window.location.href;
-	}
-
-	onMount(() => {
-		const currentPage = get(page);
-		console.log("[error] Página de error renderizada. Status:", currentPage.status);
-		console.log("[error] Error:", currentPage.error);
-
-		const debug = document.createElement("div");
-		debug.id = "error-debug-marker";
-		debug.textContent =
-			"🛑 ERROR 500 - Página de error cargada. El backend falló. Mensaje: " +
-			(currentPage.error?.message || currentPage.error?.toString() || "desconocido");
-		debug.style.cssText =
-			"position: fixed; bottom: 10px; left: 10px; background: rgba(255,0,0,0.9); color: white; padding: 12px 16px; border-radius: 8px; z-index: 99999; font-family: monospace; font-weight: bold; max-width: 600px; font-size: 14px;";
-		document.body.appendChild(debug);
-
-		return () => {
-			const existing = document.getElementById("error-debug-marker");
-			if (existing) existing.remove();
-		};
-	});
+  function reload(): void {
+    window.location.href = "/";
+  }
 </script>
 
-<BackendDiagnostic />
-
-<div
-	class="error-page"
-	style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #1a1a1a; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: monospace; z-index: 1;"
->
-	<h1 style="color: #ff4444; font-size: 2rem; margin-bottom: 20px;">🛑 ERROR 500 DETECTADO</h1>
-	<p style="font-size: 1.2rem; margin: 10px 0;">Estado HTTP: {$page.status}</p>
-	<p style="margin-top: 20px; max-width: 600px; text-align: center; line-height: 1.6;">
-		Esto significa que el backend de Rust no respondió correctamente.<br /><br />
-		Posibles causas:
-	</p>
-	<ul style="text-align: left; max-width: 600px; margin: 20px 0;">
-		<li>• El servidor de tiles no arrancó (puerto 8765 ocupado o sin permisos)</li>
-		<li>• No se encontró el archivo thailand.mbtiles</li>
-		<li>• Error en la inicialización de Tauri</li>
-	</ul>
-	<button
-		onclick={forceReload}
-		style="margin-top: 30px; padding: 20px 40px; font-size: 20px; background: #2563eb; color: white; border: none; border-radius: 12px; cursor: pointer;"
-	>
-		🔄 REINTENTAR
-	</button>
+<div class="error-page">
+  <div class="error-card">
+    <div class="error-icon"><Icon name="alert-triangle" size={30} /></div>
+    <h1>Algo no ha ido bien</h1>
+    <p>
+      CarOS no pudo mostrar esta pantalla
+      {#if $page.status}
+        (código {$page.status})
+      {/if}.
+    </p>
+    {#if $page.error?.message}
+      <pre>{$page.error.message}</pre>
+    {/if}
+    <button class="btn btn-primary" onclick={reload}>
+      <Icon name="refresh" size={18} /> Volver a empezar
+    </button>
+  </div>
 </div>
 
-<BackendDiagnostic />
-<ServerAliveIndicator />
+<style>
+  .error-page {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #05070c;
+    color: #f4f8fd;
+  }
+
+  .error-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 480px;
+    padding: 28px;
+    border-radius: 26px;
+    background: #0c131e;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .error-icon {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background: rgba(251, 113, 133, 0.12);
+    color: #fb7185;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.4rem;
+  }
+
+  p {
+    margin: 0;
+    color: #a8b6ca;
+    line-height: 1.5;
+  }
+
+  pre {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    background: #05080e;
+    color: #9fb3c8;
+    font-size: 0.72rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>

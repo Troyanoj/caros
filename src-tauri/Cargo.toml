@@ -1,16 +1,12 @@
 [package]
 name = "caros"
-version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
-edition = "2024"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+version = "0.3.2"
+description = "CarOS — centro multimedia y navegación táctil para el coche"
+authors = ["CarOS"]
+edition = "2021"
+rust-version = "1.85"
 
 [lib]
-# The `_lib` suffix may seem redundant but it is necessary
-# to make the lib name unique and wouldn't conflict with the bin name.
-# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "caros_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
@@ -18,22 +14,26 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2.11.6", features = [] }
-tauri-plugin-opener = "2.5.5"
+tauri = { version = "2.11.6", features = ["protocol-asset"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-serialport = "4.10.1"
-axum = { version = "0.7", features = ["tokio"] }
+serialport = "4.10"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip"] }
 rusqlite = { version = "0.31", features = ["bundled"] }
+axum = "0.7"
+tokio = { version = "1", features = ["net", "rt-multi-thread", "sync", "time"] }
+tower-http = { version = "0.5", features = ["cors", "fs"] }
+tower = "0.5"
 lru = "0.12"
-tokio = { version = "1", features = ["net", "rt-multi-thread", "rt", "sync"] }
-tower-http = { version = "0.5", features = ["cors"] }
+walkdir = "2.5"
+# lofty 0.22.4 + ogg_pager 0.7.1: última combinación compatible con Rust 1.85.
+lofty = "0.22"
+libloading = "0.8"
+zip = "0.6"
 
-
-# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1
-lto = true
+lto = "thin"
 opt-level = 3
 panic = "abort"
 strip = true

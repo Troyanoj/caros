@@ -1,121 +1,96 @@
+mod assistant;
+mod fs;
 mod gps;
-mod tiles_server;
+mod log;
+mod media;
+mod media_server;
+mod net;
+mod paths;
+mod settings;
+mod state;
+mod system;
+mod tiles;
 
-use std::io::Write;
 use tauri::Manager;
-
-fn log_to_file(msg: &str) {
-    let log_path = std::env::temp_dir().join("caros_debug.log");
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&log_path)
-    {
-        let _ = writeln!(f, "{}", msg);
-        let _ = f.flush();
-    }
-}
-
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let log_path = std::env::temp_dir().join("caros_debug.log");
-
-    let log_file_result = std::fs::OpenOptions::new()
-        .create(true)
-        .truncate(true)
-        .write(true)
-        .open(&log_path);
-
-    match log_file_result {
-        Ok(log_file) => {
-            let mut writer = std::io::BufWriter::new(log_file);
-
-            let timestamp = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(0);
-
-            let _ = writeln!(writer, "\n=== CAROS STARTUP: {} ===", timestamp);
-            let _ = writeln!(writer, "[CarOS] Log file: {:?}", log_path);
-            let _ = writer.flush();
-
-            println!("[CarOS] === INICIANDO APLICACIÓN ===");
-            println!("[CarOS] Log file: {:?}", log_path);
-
-            let log_path_clone = log_path.clone();
-            std::panic::set_hook(Box::new(move |panic_info| {
-                let _ = std::fs::OpenOptions::new()
-                    .create(true)
-                    .append(true)
-                    .open(&log_path_clone)
-                    .and_then(|mut f| {
-                        writeln!(f, "[PANIC CRITICO] {}", panic_info)?;
-                        writeln!(f, "Backtrace: {:?}", std::backtrace::Backtrace::force_capture())?;
-                        f.flush()
-                    });
-            }));
-
-            drop(writer);
-        }
-        Err(e) => {
-            eprintln!("[CarOS] ERROR creando log file {:?}: {}", log_path, e);
-            eprintln!("[CarOS] La app continuará sin logging en archivo");
-
-            std::panic::set_hook(Box::new(|panic_info| {
-                eprintln!("[PANIC] {}", panic_info);
-            }));
-        }
-    }
+    log::init(paths::log_path());
+    let state = state::AppState::new();
+    let gps_state = state.gps.clone();
+    let gps_config = state.gps_config.clone();
+    let tile_status = state.tile_status.clone();
+    let media_base = state.media_base.clone();
+    let keep_awake = state.settings_snapshot().keep_awake;
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+        .manage(state)
         .invoke_handler(tauri::generate_handler![
-            greet,
-            gps::get_gps_position,
-            gps::scan_gps_devices,
-            tiles_server::get_tiles_server_status,
-            tiles_server::get_backend_status
+            state::get_settings,
+            state::save_settings,
+            state::set_keep_awake,
+            gps::get_gps_state,
+            gps::list_serial_ports,
+            gps::set_gps_config,
+            media::scan_music,
+            media::open_music_folder,
+            media_server::get_media_base_url,
+            net::search_places,
+            net::search_nearby,
+            net::reverse_geocode,
+            net::get_route,
+            net::get_weather,
+            assistant::assistant_status,
+            assistant::assistant_prepare,
+            assistant::assistant_listen,
+            assistant::assistant_process,
+            system::get_system_status,
+            system::get_bluetooth_devices,
+            system::set_system_volume,
+            system::open_system_settings,
+            system::open_external,
+            system::get_app_info,
+            system::get_logs,
+            system::set_ui_scale,
+            system::set_fullscreen,
+            system::quit_app,
+            system::restart_app,
+            tiles::get_tile_status,
+            tiles::open_maps_folder,
+            fs::list_dir,
+            fs::home_directory,
+            fs::path_is_dir,
         ])
-        .setup(|app| {
-            println!("[CarOS] Setup callback INICIANDO");
-            log_to_file("[CarOS] Setup callback INICIANDO");
+        .setup(move |app| {
+            let state = app.state::<state::AppState>();
 
-            let window_result = app.get_webview_window("main");
-            println!(
-                "[CarOS] Ventana principal disponible: {:?}",
-                window_result.is_some()
-            );
-            log_to_file(&format!(
-                "[CarOS] Ventana principal disponible: {:?}",
-                window_result.is_some()
-            ));
+            let _ = paths::ensure_dir(&paths::data_dir());
+            let _ = paths::ensure_dir(&paths::cache_dir());
+            let _ = paths::ensure_dir(&paths::maps_dir());
 
-            tauri::async_runtime::spawn(async move {
-                println!("[tiles_server] Spawning background task...");
-                log_to_file("[tiles_server] Spawning background task...");
-                match tiles_server::start_tiles_server().await {
-                    Ok(url) => {
-                        println!("[tiles_server] Servidor iniciado en {}", url);
-                        log_to_file(&format!("[tiles_server] Server started: {}", url));
-                    }
-                    Err(e) => {
-                        eprintln!("[tiles_server] ERROR critico: {}", e);
-                        log_to_file(&format!("[tiles_server] ERROR critico: {}", e));
+            gps::spawn_monitor(gps_state, gps_config);
+            tiles::spawn(tile_status);
+            media_server::spawn(media_base);
+            state.apply_keep_awake(keep_awake);
+
+            if let Some(window) = app.get_webview_window("main") {
+                let settings = state.settings_snapshot();
+                if settings.fullscreen && std::env::var("CAROS_WINDOWED").is_err() {
+                    if let Err(error) = window.set_fullscreen(true) {
+                        log::error(&format!("No se pudo entrar en pantalla completa: {error}"));
                     }
                 }
-            });
+                if (settings.ui_scale - 1.0).abs() > 0.01 {
+                    if let Err(error) = window.set_zoom(settings.ui_scale) {
+                        log::error(&format!("No se pudo aplicar la escala de interfaz: {error}"));
+                    }
+                }
+                let _ = window.show();
+            }
 
-            let _ = std::io::stderr().flush();
-            println!("[CarOS] Setup completado, continuando...");
-            log_to_file("[CarOS] Setup completado");
-
+            log::info("CarOS listo");
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .expect("error al ejecutar CarOS");
 }

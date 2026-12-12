@@ -2,17 +2,13 @@ import { defineConfig } from "vite";
 import { sveltekit } from "@sveltejs/kit/vite";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
+
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
-export default defineConfig(() => ({
+export default defineConfig({
   plugins: [sveltekit()],
-
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  //
-  // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
-  // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,
     strictPort: true,
@@ -25,20 +21,16 @@ export default defineConfig(() => ({
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      ignored: ["**/src-tauri/**", "**/.cargo-home/**", "**/screenshots/**"],
     },
   },
-
-  // 4. optimizeDeps for maplibre-gl (WASM handling)
   optimizeDeps: {
-    exclude: ["maplibre-gl"],
-    include: [],
+    include: ["maplibre-gl"],
   },
-
-  // 5. build optimizations for Tauri
   build: {
-    target: "es2022",
+    target: "es2021",
     minify: true,
+    sourcemap: false,
+    chunkSizeWarningLimit: 1400,
   },
-}));
+});

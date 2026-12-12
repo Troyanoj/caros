@@ -1,7 +1,7 @@
 {
   "name": "caros",
-  "version": "0.1.0",
-  "description": "",
+  "version": "0.3.2",
+  "description": "CarOS — centro multimedia y navegación táctil para el coche, estilo Android Auto, sobre Ubuntu",
   "type": "module",
   "scripts": {
     "dev": "vite dev",
@@ -10,13 +10,14 @@
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "app:dev": "CAROS_WINDOWED=1 tauri dev",
+    "app:build": "tauri build --bundles deb",
+    "app:test": "cargo test --manifest-path src-tauri/Cargo.toml"
   },
   "license": "MIT",
   "dependencies": {
     "@tauri-apps/api": "^2.11.1",
-    "@tauri-apps/plugin-opener": "^2.5.5",
-    "@turf/turf": "^7.4.0",
     "maplibre-gl": "^5.24.0"
   },
   "devDependencies": {

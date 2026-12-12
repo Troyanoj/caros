@@ -1,0 +1,53 @@
+name: Build Ubuntu package
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-deb:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential curl wget file libssl-dev libgtk-3-dev \
+            libwebkit2gtk-4.1-dev librsvg2-dev patchelf libxdo-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Frontend checks
+        run: npm run check
+
+      - name: Rust tests
+        run: npm run app:test
+
+      - name: Build .deb
+        env:
+          CARGO_BUILD_JOBS: 2
+        run: npm run app:build
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: caros-ubuntu-deb
+          path: src-tauri/target/release/bundle/deb/*.deb
+          retention-days: 30

@@ -1,38 +1,74 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "caros",
-  "version": "0.1.0",
-  "identifier": "com.caros.app",
+  "productName": "CarOS",
+  "version": "0.3.2",
+  "identifier": "app.caros.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devUrl": "http://localhost:1420",
+    "devUrl": "http://127.0.0.1:1420",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../build"
   },
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "CarOS",
-        "width": 1024,
-        "height": 768,
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 600,
+        "resizable": true,
         "fullscreen": false,
-        "resizable": false,
-        "devtools": true
+        "decorations": true,
+        "backgroundColor": "#05070c",
+        "devtools": true,
+        "visible": true
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$HOME/**",
+          "$CACHE/**",
+          "/media/**",
+          "/run/media/**",
+          "/mnt/**",
+          "/tmp/**"
+        ]
+      }
     }
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "deb"
+    ],
+    "category": "Utility",
+    "shortDescription": "Centro multimedia y navegación para el coche",
+    "longDescription": "CarOS convierte una tablet Ubuntu en un centro de infoentretenimiento táctil: navegación GPS, mapas offline, música local, clima, teléfono/Bluetooth y datos del viaje.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "gstreamer1.0-plugins-base",
+          "gstreamer1.0-plugins-good",
+          "gstreamer1.0-libav",
+          "alsa-utils"
+        ],
+        "recommends": [
+          "gstreamer1.0-plugins-bad",
+          "gstreamer1.0-plugins-ugly"
+        ]
+      }
+    }
   }
 }

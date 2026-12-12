@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CarOS
+Comment=Centro multimedia y navegación para el coche
+Exec=caros
+Terminal=false
+X-GNOME-Autostart-enabled=true
+StartupNotify=false
