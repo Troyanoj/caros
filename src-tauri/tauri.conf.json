@@ -44,7 +44,8 @@
   "bundle": {
     "active": true,
     "targets": [
-      "deb"
+      "deb",
+      "msi"
     ],
     "category": "Utility",
     "shortDescription": "Centro multimedia y navegación para el coche",
@@ -68,6 +69,11 @@
           "gstreamer1.0-plugins-bad",
           "gstreamer1.0-plugins-ugly"
         ]
+      }
+    },
+    "windows": {
+      "msi": {
+        "upgradeCode": "{12345678-1234-1234-1234-123456789012}"
       }
     }
   }
